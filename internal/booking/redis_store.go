@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"time"
 
 	"github.com/google/uuid"
@@ -137,27 +138,40 @@ func (s *RedisStore) Release(sessionID, userID string) error {
 	return scriptError(res)
 }
 
-func (s *RedisStore) ListBookings(movieID string) []Booking {
-	ctx := context.Background()
-	pattern := seatKey(movieID, "*")
-
+// ListBookings reads every seat of the screening with a single MGET, so the
+// cost depends on the size of the screen and not on what else is in Redis.
+func (s *RedisStore) ListBookings(m Movie) ([]Booking, error) {
 	// never nil: the frontend calls .forEach on this and a JSON null would throw
 	sessions := []Booking{}
 
-	iter := s.rdb.Scan(ctx, 0, pattern, 0).Iterator()
-	for iter.Next(ctx) {
-		val, err := s.rdb.Get(ctx, iter.Val()).Result()
-		if err != nil {
-			continue
+	ids := seatIDs(m)
+	if len(ids) == 0 {
+		return sessions, nil // MGET needs at least one key
+	}
+	keys := make([]string, len(ids))
+	for i, id := range ids {
+		keys[i] = seatKey(m.ID, id)
+	}
+
+	vals, err := s.rdb.MGet(context.Background(), keys...).Result()
+	if err != nil {
+		return nil, fmt.Errorf("list seats of %s: %w", m.ID, err)
+	}
+
+	for i, val := range vals {
+		raw, ok := val.(string)
+		if !ok {
+			continue // no key: the seat is free
 		}
-		session, err := parseSession(val)
+		session, err := parseSession(raw)
 		if err != nil {
+			log.Printf("booking: unreadable seat %s: %v", keys[i], err)
 			continue
 		}
 		sessions = append(sessions, session)
 	}
 
-	return sessions
+	return sessions, nil
 }
 
 // scriptError maps the sentinel strings the Lua scripts return onto errors.

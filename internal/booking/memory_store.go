@@ -21,12 +21,12 @@ func (s *MemoryStore) Book(b Booking) error {
 	return nil
 }
 
-func (s *MemoryStore) ListBookings(movieID string) []Booking {
+func (s *MemoryStore) ListBookings(m Movie) ([]Booking, error) {
 	result := []Booking{}
-	for _, b := range s.bookings {
-		if b.MovieID == movieID {
+	for _, id := range seatIDs(m) {
+		if b, ok := s.bookings[seatKey(m.ID, id)]; ok {
 			result = append(result, b)
 		}
 	}
-	return result
+	return result, nil
 }

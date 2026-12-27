@@ -1,15 +1,11 @@
 package booking
 
 import (
-	"net"
 	"sync"
 	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
-
-	redisadapter "github.com/MohitSagar/cinema-booking/internal/adapters/redis"
 )
 
 func TestConcurrentBooking_ExactlyOneWins(t *testing.T) {
@@ -53,25 +49,12 @@ func TestConcurrentBooking_ExactlyOneWins(t *testing.T) {
 // TestRedisStore_ExactlyOneWins exercises the Redis-backed store.
 // Requires `docker compose up`; skipped when redis is unreachable.
 func TestRedisStore_ExactlyOneWins(t *testing.T) {
-	const addr = "127.0.0.1:6379"
-
-	// probe first: redisadapter.NewClient calls log.Fatalf on a failed ping,
-	// which would kill the whole test binary instead of failing this test.
-	conn, err := net.DialTimeout("tcp", addr, 500*time.Millisecond)
-	if err != nil {
-		t.Skipf("redis not reachable at %s: %v", addr, err)
-	}
-	conn.Close()
-
-	rdb := redisadapter.NewClient(addr)
-	defer rdb.Close()
-
-	store := NewRedisStore(rdb)
-	svc := NewService(store)
+	rdb := testRedis(t)
+	svc := NewService(NewRedisStore(rdb))
 
 	// unique movie id per run so leftover holds from an earlier run
 	// (TTL is 2 minutes) don't make every attempt fail
-	movieID := "screen-" + uuid.New().String()
+	movieID := testMovie(t, rdb, 1, 1).ID
 
 	const numGoroutines = 1_000
 

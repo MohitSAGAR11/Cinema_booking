@@ -3,6 +3,7 @@ package booking
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"strconv"
@@ -76,7 +77,12 @@ func (h *Handler) listSeats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	bookings := h.svc.Seats(movie.ID)
+	bookings, err := h.svc.Seats(movie)
+	if err != nil {
+		writeStoreError(w, err)
+		return
+	}
+
 	statuses := make([]seatStatus, 0, len(bookings))
 	for _, b := range bookings {
 		statuses = append(statuses, seatStatus{
@@ -180,6 +186,19 @@ func decodeUser(r *http.Request) (userRequest, error) {
 	}
 
 	return req, nil
+}
+
+// seatIDs lists every seat in the screen, row by row. It follows the same rule
+// as validSeat.
+func seatIDs(m Movie) []string {
+	var ids []string
+	for row := range m.Rows {
+		for num := 1; num <= m.SeatsPerRow; num++ {
+			ids = append(ids, fmt.Sprintf("%c%d", 'A'+row, num))
+		}
+	}
+
+	return ids
 }
 
 // validSeat keeps arbitrary seat ids from creating keys for seats that do not

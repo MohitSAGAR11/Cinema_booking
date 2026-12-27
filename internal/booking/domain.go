@@ -30,7 +30,7 @@ type Booking struct {
 
 type BookingStore interface {
 	Book(b Booking) error
-	ListBookings(movieID string) []Booking
+	ListBookings(m Movie) ([]Booking, error)
 }
 
 // SessionStore is the full hold/confirm/release lifecycle the HTTP API needs.
@@ -38,5 +38,5 @@ type SessionStore interface {
 	Hold(b Booking) (Booking, error)
 	Confirm(sessionID, userID string) (Booking, error)
 	Release(sessionID, userID string) error
-	ListBookings(movieID string) []Booking
+	ListBookings(m Movie) ([]Booking, error)
 }

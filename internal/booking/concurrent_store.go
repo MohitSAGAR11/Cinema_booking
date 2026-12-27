@@ -85,19 +85,19 @@ func (s *ConcurrentStore) Release(sessionID, userID string) error {
 	return nil
 }
 
-func (s *ConcurrentStore) ListBookings(movieID string) []Booking {
+func (s *ConcurrentStore) ListBookings(m Movie) ([]Booking, error) {
 	s.RLock()
 	defer s.RUnlock()
 
 	// never nil: the frontend calls .forEach on this and a JSON null would throw
 	result := []Booking{}
-	for _, b := range s.bookings {
-		if b.MovieID == movieID && !expired(b) {
+	for _, id := range seatIDs(m) {
+		if b, ok := s.bookings[seatKey(m.ID, id)]; ok && !expired(b) {
 			result = append(result, b)
 		}
 	}
 
-	return result
+	return result, nil
 }
 
 // lookup resolves a session to its seat, checking ownership and expiry.

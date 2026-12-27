@@ -27,6 +27,6 @@ func (s *Service) Release(sessionID, userID string) error {
 }
 
 // Seats returns every seat in a screening that is held or confirmed.
-func (s *Service) Seats(movieID string) []Booking {
-	return s.store.ListBookings(movieID)
+func (s *Service) Seats(m Movie) ([]Booking, error) {
+	return s.store.ListBookings(m)
 }
