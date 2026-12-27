@@ -426,6 +426,7 @@
           renderMovies();
           document.getElementById("mainContent").style.display = "flex";
           document.getElementById("checkoutArea").innerHTML = "";
+          document.getElementById("seatGrid").innerHTML = ""; // never the other movie's seats
           fetchSeats();
           startPolling();
         }
@@ -434,9 +435,13 @@
 
         function fetchSeats() {
           if (!selectedMovie) return;
-          api("GET", "/movies/" + selectedMovie.id + "/seats").then(
+          var movie = selectedMovie;
+          api("GET", "/movies/" + movie.id + "/seats").then(
             function (seats) {
-              renderGrid(seats);
+              if (movie === selectedMovie) renderGrid(seats);
+            },
+            function () {
+              // keep the last seat map; the next poll tries again
             },
           );
         }
