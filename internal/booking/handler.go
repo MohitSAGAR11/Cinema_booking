@@ -188,8 +188,8 @@ func decodeUser(r *http.Request) (userRequest, error) {
 	return req, nil
 }
 
-// seatIDs lists every seat in the screen, row by row. It follows the same rule
-// as validSeat.
+// seatIDs lists every seat in the screen, row by row. These are exactly the ids
+// validSeat accepts.
 func seatIDs(m Movie) []string {
 	var ids []string
 	for row := range m.Rows {
@@ -215,7 +215,8 @@ func validSeat(m Movie, seatID string) bool {
 
 	num, err := strconv.Atoi(seatID[1:])
 
-	return err == nil && num >= 1 && num <= m.SeatsPerRow
+	// Atoi also reads "01" and "+1", which would be a second key for seat 1
+	return err == nil && strconv.Itoa(num) == seatID[1:] && num >= 1 && num <= m.SeatsPerRow
 }
 
 func writeStoreError(w http.ResponseWriter, err error) {

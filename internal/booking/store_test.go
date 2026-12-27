@@ -109,3 +109,18 @@ func TestSeatIDs_AllPassValidSeat(t *testing.T) {
 		}
 	}
 }
+
+func TestValidSeat_OnlyExactIDs(t *testing.T) {
+	m := Movie{Rows: 2, SeatsPerRow: 10}
+	cases := map[string]bool{
+		"A1": true, "A10": true, "B10": true,
+		"A01": false, "A+1": false, "A1 ": false, "A010": false,
+		"A-1": false, "A0": false, "A11": false, "C1": false, "a1": false,
+	}
+
+	for id, want := range cases {
+		if got := validSeat(m, id); got != want {
+			t.Errorf("validSeat(%q) = %v, want %v", id, got, want)
+		}
+	}
+}
